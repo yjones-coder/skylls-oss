@@ -1,0 +1,21 @@
+.skill-modal {
+  margin: auto;
+  padding: 0;
+  width: min(840px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 1px solid;
+  border-radius: 12px;
+  overflow: auto;
+}
+.skill-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+.skill-modal.comparison-modal { width: min(1440px, calc(100vw - 32px)); }
+.comparison-metadata { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
+.comparison-metadata h2 { font-size: 18px; overflow-wrap: anywhere; }
+.comparison-modal .diff-prototype-split > div { min-width: 0; }
+.comparison-modal .diff-prototype-split { flex-direction: row; }
+.skill-modal-content { padding: clamp(16px, 4vw, 32px); }
+.skill-modal header { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.skill-modal h1 { font-size: 28px; line-height: 1.2; font-weight: 500; overflow-wrap: anywhere; }
+.skill-modal button { font: inherit; color: inherit; background: var(--modal-card); border: 1px solid var(--modal-border); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+.stage-row { cursor: pointer; }
+.stage-row:hover { background: rgba(237, 237, 237, 0.04); }

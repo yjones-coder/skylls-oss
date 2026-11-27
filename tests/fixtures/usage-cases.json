@@ -1,0 +1,241 @@
+[
+  {
+    "name": "complete-zero",
+    "usage": {
+      "human": 0,
+      "agent": 0,
+      "unknown": 0,
+      "coverage": "Available",
+      "last_used": null,
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": 0,
+      "scope": "location",
+      "complete": true,
+      "last_used": null,
+      "used": false,
+      "unused": true,
+      "unavailable": false
+    }
+  },
+  {
+    "name": "location-primary",
+    "usage": {
+      "human": 2,
+      "agent": 0,
+      "unknown": 0,
+      "coverage": "Available",
+      "last_used": "2026-10-01T12:00:00+00:00",
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 9,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": "2026-10-02T12:00:00+00:00"
+      }
+    },
+    "expected": {
+      "total": 2,
+      "scope": "location",
+      "complete": false,
+      "last_used": "2026-10-01T12:00:00+00:00",
+      "used": true,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "name-only",
+    "usage": {
+      "human": null,
+      "agent": null,
+      "unknown": null,
+      "coverage": "Name-only history",
+      "last_used": null,
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 5,
+        "unknown": 0,
+        "last_used": "2026-10-03T12:00:00+00:00"
+      },
+      "source_coverage": "Available"
+    },
+    "expected": {
+      "total": 5,
+      "scope": "name-only",
+      "complete": true,
+      "last_used": "2026-10-03T12:00:00+00:00",
+      "used": true,
+      "unused": false,
+      "unavailable": false
+    }
+  },
+  {
+    "name": "partial-positive",
+    "usage": {
+      "human": 0,
+      "agent": 0,
+      "unknown": 1,
+      "coverage": "Partial",
+      "last_used": "2026-10-04T12:00:00+00:00",
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": 1,
+      "scope": "location",
+      "complete": false,
+      "last_used": "2026-10-04T12:00:00+00:00",
+      "used": true,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "partial-empty",
+    "usage": {
+      "human": null,
+      "agent": null,
+      "unknown": null,
+      "coverage": "Partial",
+      "last_used": null,
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": null,
+      "scope": "unavailable",
+      "complete": false,
+      "last_used": null,
+      "used": false,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "unavailable",
+    "usage": {
+      "human": null,
+      "agent": null,
+      "unknown": null,
+      "coverage": "Unavailable",
+      "last_used": null,
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": null,
+      "scope": "unavailable",
+      "complete": false,
+      "last_used": null,
+      "used": false,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "disabled",
+    "usage": {
+      "human": null,
+      "agent": null,
+      "unknown": null,
+      "coverage": "Disabled",
+      "last_used": null,
+      "attribution": "Fixture evidence",
+      "name_only": {
+        "human": 8,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": "2026-10-05T12:00:00+00:00"
+      }
+    },
+    "expected": {
+      "total": null,
+      "scope": "unavailable",
+      "complete": false,
+      "last_used": null,
+      "used": false,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "empty-unattributed",
+    "usage": {
+      "human": null,
+      "agent": null,
+      "unknown": null,
+      "last_used": null,
+      "coverage": "Name-only history",
+      "source_coverage": "Available",
+      "evidence_scope": "name-only",
+      "attribution": "Old name-only evidence outside the selected period",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": null,
+      "scope": "unavailable",
+      "complete": false,
+      "last_used": null,
+      "used": false,
+      "unused": false,
+      "unavailable": true
+    }
+  },
+  {
+    "name": "retained-use",
+    "usage": {
+      "human": 2,
+      "agent": 0,
+      "unknown": 0,
+      "last_used": "2026-10-04T12:00:00+00:00",
+      "coverage": "Unavailable",
+      "source_coverage": "Unavailable",
+      "evidence_scope": "location",
+      "attribution": "Previously recorded location evidence",
+      "name_only": {
+        "human": 0,
+        "agent": 0,
+        "unknown": 0,
+        "last_used": null
+      }
+    },
+    "expected": {
+      "total": 2,
+      "scope": "location",
+      "complete": false,
+      "last_used": "2026-10-04T12:00:00+00:00",
+      "used": true,
+      "unused": false,
+      "unavailable": true
+    }
+  }
+]

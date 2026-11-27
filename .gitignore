@@ -1,0 +1,57 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+*.egg
+.env
+.env.*
+!.env.example
+.env.local
+
+# Local keys and operator state. These must not re-enter the public tree.
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+.raw/
+.scratch/
+.serena/
+.afk.lock
+.afk-prompt.md
+HANDOFF.md
+DECISIONS.md
+skylls.json
+docs/superpowers/
+.skylls/scratchpad/entries.jsonl
+.skylls/scratchpad/scratch.md
+
+# Embeddings cache (large, regeneratable)
+.skylls_cache/
+embeddings_cache.json
+
+# SQLite usage DB
+skylls_usage.db
+
+# Node
+ui/node_modules/
+ui/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+.claude/
+.lab/
+.skym/
+
+# Test and coverage output
+.pytest_cache/
+.coverage
+htmlcov/

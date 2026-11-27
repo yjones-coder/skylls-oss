@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          { "type": "command", "command": "uvx --from git+https://github.com/yjones-coder/skylls-oss@v0.1.0 skylls-hook" }
+        ]
+      }
+    ]
+  }
+}

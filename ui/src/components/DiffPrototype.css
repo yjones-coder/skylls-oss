@@ -1,0 +1,12 @@
+.diff-prototype { min-width: 0; overflow-wrap: anywhere; }
+.diff-prototype-header, .diff-prototype-header > div, .diff-prototype-samples { flex-wrap: wrap; gap: 8px; }
+.diff-prototype-split > div { min-width: 0; }
+.diff-prototype-switcher { max-width: calc(100vw - 24px); box-sizing: border-box; }
+.diff-prototype-switcher button { flex-shrink: 0; }
+.diff-prototype button:focus-visible, .diff-prototype-link:focus-visible { outline: 2px solid #8ec0f8; outline-offset: 3px; }
+.diff-prototype-link { display: block; color: #8ec0f8; margin-bottom: 12px; }
+
+@media (max-width: 600px) {
+  .diff-prototype-split { flex-direction: column; }
+  .diff-prototype button { min-height: 36px; }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "skylls": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/yjones-coder/skylls-oss@v0.1.0", "skylls", "mcp"]
+    }
+  }
+}

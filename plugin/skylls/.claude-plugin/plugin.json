@@ -1,0 +1,7 @@
+{
+  "name": "skylls",
+  "description": "Skill auditor + manager for AI orchestrators. Bundles the skylls MCP server, the /skylls skill, and the usage hook.",
+  "version": "0.1.0",
+  "author": { "name": "Ythan Jones" },
+  "homepage": "https://github.com/yjones-coder/skylls-oss"
+}

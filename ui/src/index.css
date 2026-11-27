@@ -1,0 +1,160 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background: #141415;
+  color: #ededed;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+#root {
+  width: 100vw;
+  height: 100vh;
+}
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid #e2b15a;
+  outline-offset: 2px;
+}
+
+.skylls-shell {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #141415;
+  color: #ededed;
+}
+
+.skylls-rail {
+  width: 280px;
+  flex: 0 0 280px;
+  height: 100%;
+  overflow: hidden;
+  background: #0f0f10;
+  border-right: 1px solid rgba(237, 237, 237, 0.08);
+}
+
+.skylls-rail.is-collapsed {
+  width: 0;
+  flex-basis: 0;
+  border-right: none;
+}
+
+.skylls-stage {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.stage-page { padding: 24px; }
+
+.skylls-expand {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 160;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #232325;
+  border: 1px solid rgba(237, 237, 237, 0.08);
+  color: #a1a1a6;
+  cursor: pointer;
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.skylls-expand:hover { background: #2c2c2e; }
+.skylls-expand:active { transform: scale(0.98); }
+
+.skylls-row:hover { background: #232325; }
+.skylls-row[aria-current="true"] {
+  background: #232325;
+  box-shadow: inset 2px 0 0 #e2b15a;
+}
+
+.skylls-press {
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.skylls-press:hover { background: #2c2c2e; }
+.skylls-press:active { transform: scale(0.98); }
+
+.skylls-primary {
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.skylls-primary:hover { background: #ffffff; }
+.skylls-primary:active { transform: scale(0.98); }
+
+.tag-chips { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.tag-chip { display: inline-block; max-width: 100%; overflow-wrap: anywhere; border: 1px solid; border-radius: 5px; padding: 1px 5px; font-size: 11px; line-height: 16px; }
+.review-controls, .send-verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.send-verdicts { margin-bottom: 16px; }
+.review-controls button, .send-verdicts button, .tag-editor button, .modal-close,
+.comparison-controls button, .select-for-diff, .sibling-list button {
+  color: #ededed; background: #232325; border: 1px solid #505055; border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit;
+}
+.review-controls button[aria-pressed="true"], .select-for-diff[aria-pressed="true"] { border-color: #e2b15a; background: #393023; }
+.review-controls button:disabled, .tag-editor button:disabled, .send-verdicts button:disabled { opacity: .6; cursor: wait; }
+.verdict-label { font-size: 12px; border: 1px solid currentColor; border-radius: 5px; padding: 2px 5px; }
+.verdict-label.keep { color: #8fd8a4; }
+.verdict-label.delete { color: #f5a4a8; }
+.tag-editor { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.tag-editor form { display: flex; gap: 6px; }
+.tag-editor input { width: 120px; min-width: 0; color: #ededed; background: #19191b; border: 1px solid #505055; border-radius: 6px; padding: 6px; font: inherit; }
+.sibling-list { margin: 12px 0; font-size: 12px; color: #a1a1a6; }
+.sibling-list ul { padding-left: 18px; }
+.sibling-list li { margin: 6px 0; overflow-wrap: anywhere; }
+.sibling-list button { margin-left: 6px; }
+.skill-name-button { color: #ededed; font: inherit; background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 720px) {
+  .skylls-shell { flex-direction: column; overflow: auto; }
+  body { overflow: auto; }
+  .skylls-rail {
+    width: 100%;
+    flex: 0 0 auto;
+    height: 42vh;
+    border-right: none;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.08);
+  }
+  .skylls-rail.is-collapsed { height: 0; }
+  .skylls-stage { height: auto; min-height: 58vh; }
+  .stage-page { padding: 16px; }
+}
+
+/* Saved review pages have their own scroll area; notices and modals do not own it. */
+.skylls-stage:has(.review-page) { display: flex; flex-direction: column; }
+.review-page-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 24px; border-bottom: 1px solid #333; }
+.review-page-switcher select { min-width: 0; max-width: 100%; color: inherit; background: #232325; border: 1px solid #505055; border-radius: 6px; padding: 8px; font: inherit; }
+.review-file-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; background: #232325; }
+.review-file-notice button { color: inherit; background: transparent; border: 1px solid #505055; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.review-page { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
+.review-page h1 { margin-right: auto; font-size: 20px; font-weight: 500; }
+.review-page h1 span { color: #a1a1a6; }
+.review-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.review-table th, .review-table td { padding: 12px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid #333; overflow-wrap: anywhere; }
+.review-table th { font-size: 12px; color: #a1a1a6; font-weight: 400; }
+.review-table th:nth-child(2) { width: 100px; }
+.review-table th:last-child { width: 180px; }
+.review-table .review-controls { margin: 12px 0; }
+.review-path, .review-source { font-size: 12px; color: #a1a1a6; }
+.review-path { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .review-page-switcher, .review-file-notice, .review-page { padding: 16px; }
+  .review-page-switcher select { width: 100%; }
+  .review-table th:nth-child(2) { width: 64px; }
+  .review-table th:last-child { width: 100px; }
+  .review-table th, .review-table td { padding: 12px 4px; }
+  .review-page { overflow: visible; }
+}
+/* Shared review metadata and comparison controls. */
+.file-time { font-size: 13px; line-height: 1.6; }
+.comparison-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

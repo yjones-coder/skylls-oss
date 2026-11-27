@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skylls"
+version = "0.1.0"
+description = "Local skill auditor and manager for Codex, Claude Code, Hermes, Grok and Antigravity."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Ythan Jones" }]
+keywords = ["claude", "claude-code", "skills", "mcp", "audit", "agents"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+]
+dependencies = [
+    "mcp>=1.30,<2",
+    "pyyaml>=6.0",
+    "tomli>=2; python_version < '3.11'",
+]
+
+[project.urls]
+Homepage = "https://github.com/yjones-coder/skylls-oss"
+Repository = "https://github.com/yjones-coder/skylls-oss"
+
+[project.scripts]
+skylls = "skylls.cli:main"
+skylls-hook = "skylls.hook:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-env>=1"]
+index = ["fastembed>=0.5"]
+
+[tool.setuptools]
+packages = ["skylls"]
+
+[tool.setuptools.package-data]
+skylls = ["static/*", "static/assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

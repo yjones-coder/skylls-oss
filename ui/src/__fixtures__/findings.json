@@ -1,0 +1,45 @@
+{
+  "findings": [
+    {
+      "id": "divergence:skill:dogfood",
+      "category": "divergence",
+      "severity": "warn",
+      "state": "open",
+      "reason": null,
+      "title": "dogfood diverges across sources",
+      "detail": "Content differs between .hermes copies.",
+      "members": ["hermes:global:skill:dogfood", "hermes:global:skill:skills/dogfood"],
+      "seed_prompt": "Reconcile the diverging dogfood skill copies.",
+      "data": {
+        "variants": [
+          {"id": "hermes:global:skill:dogfood", "source": "hermes", "scope": "global", "path": "/home/u/.hermes/skills/dogfood", "hash": "aaa"},
+          {"id": "hermes:global:skill:skills/dogfood", "source": "hermes", "scope": "global", "path": "/home/u/.hermes/skills/skills/dogfood", "hash": "bbb"}
+        ]
+      }
+    },
+    {
+      "id": "conflict:claude:skill:tdd",
+      "category": "conflict",
+      "severity": "error",
+      "state": "open",
+      "reason": null,
+      "title": "tdd name collides with another skill",
+      "detail": "Two skills share the invocation name tdd.",
+      "members": ["claude:global:skill:tdd"],
+      "seed_prompt": "Resolve the tdd naming conflict.",
+      "data": { "paths": ["/home/u/.claude/skills/tdd"] }
+    },
+    {
+      "id": "new:hermes:global:skill:ads",
+      "category": "new",
+      "severity": "info",
+      "state": "dismissed",
+      "reason": "Expected, recently added.",
+      "title": "ads is new since last audit",
+      "detail": "First seen this run.",
+      "members": ["hermes:global:skill:ads"],
+      "seed_prompt": "Review the newly added ads skill.",
+      "data": {}
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "skillCard": {
+    "kind": "skill_card",
+    "source": "agent",
+    "ts": "2026-07-11T10:00:00Z",
+    "payload": {
+      "row": {
+        "id": "claude:global:skill:tdd",
+        "kind": "skill",
+        "name": "tdd",
+        "source": "claude",
+        "scope": "global",
+        "path": "/home/u/.claude/skills/tdd",
+        "plugin": null,
+        "parent_skill": null,
+        "description": "Test-driven development.",
+        "triggers": ["red-green"],
+        "user_invokable": true,
+        "parse_error": null
+      },
+      "content": "# tdd\n\nRed, green, refactor.",
+      "predicted": [
+        { "id": "claude:global:skill:tdd", "name": "tdd", "score": 0.82 }
+      ],
+      "observed": { "count": 0, "sessions": 0, "last_used": null }
+    }
+  },
+  "table": {
+    "kind": "table",
+    "source": "agent",
+    "ts": "2026-07-11T10:01:00Z",
+    "payload": {
+      "rows": [
+        {
+          "id": "claude:global:skill:tdd",
+          "kind": "skill",
+          "name": "tdd",
+          "source": "claude",
+          "scope": "global",
+          "path": "/home/u/.claude/skills/tdd",
+          "plugin": null,
+          "parent_skill": null,
+          "description": "Test-driven development.",
+          "triggers": [],
+          "user_invokable": true,
+          "parse_error": null
+        }
+      ]
+    }
+  },
+  "subgraph": {
+    "kind": "subgraph",
+    "source": "agent",
+    "ts": "2026-07-11T10:02:00Z",
+    "payload": {
+      "center": "claude:global:skill:tdd",
+      "nodes": [
+        { "id": "claude:global:skill:tdd", "name": "tdd", "kind": "skill", "source": "claude" },
+        { "id": "claude:global:agent:tdd-runner", "name": "tdd-runner", "kind": "agent", "source": "claude" }
+      ],
+      "edges": [
+        { "source": "claude:global:skill:tdd", "target": "claude:global:agent:tdd-runner", "rel": "nested-agent" }
+      ]
+    }
+  },
+  "diff": {
+    "kind": "diff",
+    "source": "agent",
+    "ts": "2026-07-11T10:03:00Z",
+    "payload": {
+      "left": { "label": "before", "content": "line one\nline two" },
+      "right": { "label": "after", "content": "line one\nline two changed" }
+    }
+  },
+  "fileEventDiff": {
+    "kind": "diff",
+    "source": "file_event",
+    "ts": "2026-07-11T10:04:00Z",
+    "payload": {
+      "left": { "label": "before", "content": "old" },
+      "right": { "label": "after", "content": "new" }
+    }
+  },
+  "userView": {
+    "kind": "table",
+    "source": "user",
+    "ts": "2026-07-11T10:05:00Z",
+    "payload": { "rows": [] }
+  },
+  "mergeReview": {
+    "kind": "merge_review",
+    "source": "agent",
+    "ts": "2026-07-11T10:06:00Z",
+    "payload": {
+      "surviving_name": "tdd",
+      "absorbed": ["tdd-lite", "red-green-refactor"],
+      "coverage": {
+        "covered": ["test-driven", "red-green"],
+        "dropped": ["unit test first"]
+      },
+      "new_conflicts": ["claude:global:skill:testing"],
+      "blast_radius": {
+        "orchestrators": ["claude:global:agent:tdd-runner"],
+        "config_mentions": ["/home/u/.claude/CLAUDE.md"]
+      },
+      "deletions": [
+        "/home/u/.claude/skills/tdd-lite/SKILL.md",
+        "/home/u/.claude/skills/tdd-lite/tests.md",
+        "/home/u/.claude/skills/red-green-refactor/SKILL.md",
+        "/home/u/.claude/skills/red-green-refactor/notes.md"
+      ]
+    }
+  },
+  "mergeReviewSmall": {
+    "kind": "merge_review",
+    "source": "agent",
+    "ts": "2026-07-11T10:07:00Z",
+    "payload": {
+      "surviving_name": "seo-audit",
+      "absorbed": ["seo-quick-check"],
+      "coverage": {
+        "covered": ["seo check"],
+        "dropped": []
+      },
+      "new_conflicts": [],
+      "blast_radius": {
+        "orchestrators": [],
+        "config_mentions": []
+      },
+      "deletions": [
+        "/home/u/.claude/skills/seo-quick-check/SKILL.md"
+      ]
+    }
+  }
+}

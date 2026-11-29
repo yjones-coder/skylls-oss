@@ -243,3 +243,195 @@ def test_bad_field_types_stay_in_inventory_as_parse_errors(tmp_path):
     assert by_name['broken']['parse_error']
     assert by_name['bad-agent']['parse_error']
     assert len(rows) == 3
+
+
+def test_inventory_memoryerror_becomes_parse_error(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "alpha", "alpha")
+
+    def boom(_path):
+        raise MemoryError("boom")
+
+    monkeypatch.setattr(inv, "parse_skill", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_agent_memoryerror_becomes_parse_error(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "helper.md").write_text("---\nname: helper\ndescription: d\n---\n")
+
+    def boom(_path):
+        raise MemoryError("boom")
+
+    monkeypatch.setattr(inv, "parse_agent", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_recursionerror_becomes_parse_error(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "alpha", "alpha")
+
+    def boom(_path):
+        raise RecursionError("boom")
+
+    monkeypatch.setattr(inv, "parse_skill", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_alias_skill_is_parse_error_not_crash(tmp_path):
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "valid", "valid", "ok")
+    alias_dir = root / "alias"
+    alias_dir.mkdir(parents=True, exist_ok=True)
+    (alias_dir / "SKILL.md").write_text("---\nname: x\na: &a hi\ndescription: *a\n---\nbody\n")
+
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 2
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["alias"]["parse_error"] is not None
+    assert by_name["valid"]["parse_error"] is None
+
+
+def test_inventory_overflowerror_agent_becomes_parse_error(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "helper.md").write_text("---\nname: helper\ndescription: d\n---\n")
+
+    def boom(_path):
+        raise OverflowError("boom")
+
+    monkeypatch.setattr(inv, "parse_agent", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_arithmeticerror_skill_becomes_parse_error(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "alpha", "alpha")
+
+    def boom(_path):
+        raise ArithmeticError("boom")
+
+    monkeypatch.setattr(inv, "parse_skill", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_inf_max_turns_agent_stays_listed(tmp_path):
+    agents_root = tmp_path / ".claude" / "agents"
+    agents_root.mkdir(parents=True, exist_ok=True)
+    (agents_root / "bad.md").write_text("---\nname: bad\nmaxTurns: .inf\n---\nbody\n")
+    skills_root = tmp_path / ".claude" / "skills"
+    _mk_skill(skills_root, "valid", "valid", "ok")
+
+    rows = build_inventory(
+        [Root(agents_root, "claude", "global"), Root(skills_root, "claude", "global")],
+        include_plugins=False,
+        include_configs=False,
+    )
+    assert len(rows) == 2
+    by_name = {r["name"]: r for r in rows}
+    assert "maxTurns" in (by_name["bad"]["parse_error"] or "")
+    assert by_name["valid"]["parse_error"] is None
+
+
+def test_skill_metadata_bad_yaml_value_returns_empty_date(tmp_path):
+    from skylls.skill_metadata import skill_metadata
+
+    d = tmp_path / "bad-date"
+    d.mkdir()
+    (d / "SKILL.md").write_text("---\nname: v\ntested_date: 2020-00-10\n---\nbody\n")
+    meta = skill_metadata(d)
+    assert meta["tested_date"] is None
+    assert meta["file_mtime"] is not None
+
+
+def test_inventory_bad_date_skill_stays_listed(tmp_path):
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "valid", "valid", "ok")
+    bad_dir = root / "bad"
+    bad_dir.mkdir(parents=True, exist_ok=True)
+    (bad_dir / "SKILL.md").write_text("---\nname: bad\nwhen: 2001-13-45\n---\nbody\n")
+
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 2
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["bad"]["parse_error"] is not None
+    assert by_name["valid"]["parse_error"] is None
+
+
+def test_comparison_side_survives_bad_date_skill(tmp_path):
+    from skylls.comparison import comparison_side
+
+    directory = tmp_path / "bad"
+    directory.mkdir()
+    (directory / "SKILL.md").write_text("---\nname: bad\nwhen: 2001-13-45\n---\nbody\n")
+    side = comparison_side({"id": "x", "kind": "skill", "path": str(directory), "name": "bad"})
+    assert side["row"]["tested_date"] is None
+
+
+def test_card_payload_survives_bad_date_skill(tmp_path, monkeypatch):
+    from skylls.cards import build_card_payload
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr("skylls.usage.CACHE_DIR", tmp_path / ".skylls_cache")
+    directory = tmp_path / "bad"
+    directory.mkdir()
+    (directory / "SKILL.md").write_text("---\nname: bad\nwhen: 2001-13-45\n---\nbody\n")
+    row = {
+        "id": "claude:global:skill:bad",
+        "kind": "skill",
+        "name": "bad",
+        "source": "claude",
+        "scope": "global",
+        "path": str(directory),
+        "triggers": [],
+        "description": "",
+    }
+    payload = build_card_payload(row, [row])
+    assert payload["row"]["tested_date"] is None
+
+
+def test_inventory_overflowerror_in_skill_metadata_keeps_row(tmp_path, monkeypatch):
+    import skylls.inventory as inv
+
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "alpha", "alpha")
+
+    def boom(_path):
+        raise OverflowError("boom")
+
+    monkeypatch.setattr(inv, "skill_metadata", boom)
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 1
+    assert rows[0]["parse_error"]
+
+
+def test_inventory_huge_int_skill_stays_listed(tmp_path):
+    root = tmp_path / ".claude" / "skills"
+    _mk_skill(root, "valid", "valid", "ok")
+    huge_dir = root / "huge"
+    huge_dir.mkdir(parents=True, exist_ok=True)
+    (huge_dir / "SKILL.md").write_text(f"---\nname: huge\nn: {'7' * 4301}\n---\nbody\n")
+
+    rows = build_inventory([Root(root, "claude", "global")], include_plugins=False, include_configs=False)
+    assert len(rows) == 2

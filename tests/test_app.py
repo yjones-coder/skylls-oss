@@ -446,3 +446,46 @@ def test_runtime_dir_does_not_use_predictable_tmp_path(tmp_path, monkeypatch):
     finally:
         if not existed:
             trap.unlink(missing_ok=True)
+
+
+_EXPECTED_CSP = (
+    "default-src 'self'; "
+    "img-src 'self' data:; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
+
+
+def test_static_index_sends_csp_and_referrer_policy(tmp_path):
+    token = "secret-token"
+    (tmp_path / "index.html").write_text("<html><head></head><body>ok</body></html>")
+    handler = _make_handler(lambda: [], token, static_dir=tmp_path)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{srv.server_address[1]}/") as resp:
+            assert resp.headers.get("Content-Security-Policy") == _EXPECTED_CSP
+            assert resp.headers.get("Referrer-Policy") == "no-referrer"
+            resp.read()
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{srv.server_address[1]}/?token={token}"
+        ) as resp:
+            assert resp.headers.get("Content-Security-Policy") == _EXPECTED_CSP
+            assert resp.headers.get("Referrer-Policy") == "no-referrer"
+            body = resp.read().decode()
+            assert "__SKYLLS_TOKEN__" in body
+    finally:
+        srv.shutdown()
+
+
+def test_json_api_sends_csp_and_referrer_policy(server):
+    base, token, _rows = server
+    req = urllib.request.Request(f"{base}/api/inventory", headers={_TOKEN_HEADER: token})
+    with urllib.request.urlopen(req) as resp:
+        assert resp.status == 200
+        assert resp.headers.get("Content-Security-Policy") == _EXPECTED_CSP
+        assert resp.headers.get("Referrer-Policy") == "no-referrer"
+        resp.read()

@@ -149,3 +149,93 @@ def test_parse_skill_no_skill_md_raises(tmp_path):
     skill_dir.mkdir()
     with pytest.raises(FileNotFoundError):
         parse_skill(skill_dir)
+
+
+def test_frontmatter_alias_is_rejected(tmp_path):
+    from skylls.skill_parser import SkillParseError
+
+    skill_dir = make_skill_dir(
+        tmp_path, "alias-skill",
+        "name: x\na: &a hi\ndescription: *a",
+    )
+    with pytest.raises(SkillParseError, match="alias"):
+        parse_skill(skill_dir)
+
+
+def test_419_byte_alias_bomb_raises_parse_error_quickly(tmp_path):
+    import time
+    from skylls.skill_parser import SkillParseError
+
+    levels = ['a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]']
+    names = "abcdefghij"
+    for i in range(1, 10):
+        p, c = names[i - 1], names[i]
+        levels.append(f"{c}: &{c} [*{p},*{p},*{p},*{p},*{p},*{p},*{p},*{p},*{p}]")
+    frontmatter = "name: laughs\n" + "\n".join(levels) + "\ndescription: *j"
+
+    skill_dir = make_skill_dir(tmp_path, "laughs", frontmatter, body="body\n")
+    assert (skill_dir / "SKILL.md").stat().st_size == 419
+
+    t0 = time.monotonic()
+    with pytest.raises(SkillParseError):
+        parse_skill(skill_dir)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 2.0
+
+
+def test_non_string_description_is_rejected(tmp_path):
+    from skylls.skill_parser import SkillParseError
+
+    skill_dir = make_skill_dir(
+        tmp_path, "bad-desc",
+        "name: x\ndescription: [a, b]",
+    )
+    with pytest.raises(SkillParseError, match="description"):
+        parse_skill(skill_dir)
+
+
+def test_overlong_description_is_rejected(tmp_path):
+    from skylls.skill_parser import SkillParseError
+
+    ok_dir = make_skill_dir(
+        tmp_path, "ok-desc",
+        f"name: ok\ndescription: {'a' * 4096}",
+    )
+    skill = parse_skill(ok_dir)
+    assert len(skill.description) == 4096
+
+    bad_dir = make_skill_dir(
+        tmp_path, "long-desc",
+        f"name: bad\ndescription: {'a' * 4097}",
+    )
+    with pytest.raises(SkillParseError, match="description"):
+        parse_skill(bad_dir)
+
+
+def test_triggers_must_be_a_list_of_strings(tmp_path):
+    from skylls.skill_parser import SkillParseError
+
+    map_dir = make_skill_dir(
+        tmp_path, "map-triggers",
+        "name: x\ntriggers:\n  a: 1",
+    )
+    with pytest.raises(SkillParseError, match="triggers"):
+        parse_skill(map_dir)
+
+    nested_dir = make_skill_dir(
+        tmp_path, "nested-triggers",
+        "name: x\ntriggers:\n  - [nested]",
+    )
+    with pytest.raises(SkillParseError, match="triggers"):
+        parse_skill(nested_dir)
+
+
+def test_skill_impossible_date_is_a_parse_error(tmp_path):
+    from skylls.skill_parser import SkillParseError
+
+    bad_dir = make_skill_dir(
+        tmp_path, "bad-date",
+        "name: x\nwhen: 2001-13-45",
+    )
+    with pytest.raises(SkillParseError, match="Invalid YAML value"):
+        parse_skill(bad_dir)

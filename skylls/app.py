@@ -135,11 +135,20 @@ def _make_handler(
             pass
 
         # -- helpers --
+        def _send_security_headers(self) -> None:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'",
+            )
+            self.send_header("Referrer-Policy", "no-referrer")
+
         def _send_json(self, obj: Any, status: int = 200) -> None:
             body = json.dumps(obj).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
+            self._send_security_headers()
             self.end_headers()
             self.wfile.write(body)
 
@@ -186,6 +195,7 @@ def _make_handler(
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
+            self._send_security_headers()
             self.end_headers()
             self.wfile.write(data)
 

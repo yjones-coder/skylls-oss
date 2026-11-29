@@ -19,7 +19,7 @@ from skylls.inventory import build_inventory
 from skylls.logger import get_logger
 from skylls.scanner import scan_config_files
 from skylls.simulator import simulate_token
-from skylls.skill_parser import SkillParseError, parse_skill
+from skylls.skill_parser import parse_skill
 
 _log = get_logger("merge")
 
@@ -36,7 +36,7 @@ def merge_impact(skill_name: str, rows: list[dict[str, Any]] | None = None) -> d
             continue
         try:
             skill = parse_skill(Path(r["path"]))
-        except (SkillParseError, OSError):
+        except Exception:
             continue
         if any(e.sub_skill == skill_name for e in scan_dispatches(skill)) and skill.name != skill_name:
             orchestrators.append(r["id"])

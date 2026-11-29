@@ -145,10 +145,14 @@ def _skill_row(fd, source: str, scope: str, local: str, plugin: str | None = Non
             tags=list(s.tags),
             user_invokable=s.user_invokable,
         )
-    except (ValueError, TypeError, OSError) as exc:
+    except Exception as exc:
         row["parse_error"] = str(exc)
         _log.warning("skill parse failed", name=fd.name, error=str(exc))
-    row.update(skill_metadata(fd.path))
+    try:
+        row.update(skill_metadata(fd.path))
+    except Exception as exc:
+        row["parse_error"] = row["parse_error"] or str(exc)
+        _log.warning("skill metadata failed", name=fd.name, error=str(exc))
     return row
 
 
@@ -172,7 +176,7 @@ def _agent_row(fd, source: str, scope: str, local: str,
     try:
         a = parse_agent(fd.path)
         row.update(description=a.description, model=a.model, tools=list(a.tools))
-    except (ValueError, TypeError, OSError) as exc:
+    except Exception as exc:
         row["parse_error"] = str(exc)
         _log.warning("agent parse failed", name=fd.name, error=str(exc))
     return row

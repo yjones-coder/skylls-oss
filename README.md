@@ -238,8 +238,9 @@ PostToolUse usage hook together for one-step install as a Claude Code plugin.
 ## Usage mining (opt-in, default off)
 
 Skylls can read your **local** transcripts to show which skills actually fire.
-It is **off by default**, reads raw transcripts only in the deterministic core
-(they never cross MCP), and makes zero outbound calls.
+It is **off by default** and reads raw transcripts only in the deterministic core
+(they never cross MCP). Usage mining itself makes no outbound calls. The companion
+preview does not fetch remote images from skill markdown.
 
 ```bash
 skylls --enable-usage      # opt in;  --disable-usage to opt out

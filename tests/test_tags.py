@@ -123,3 +123,49 @@ def test_acknowledged_tag_edit_does_not_replace_table(tmp_path, monkeypatch):
     watch.acknowledge_tag_write(row)
     assert watch.scan([row])['modified'] == []
     assert stage.get_view()['kind'] == 'table'
+
+
+def test_tag_edit_rejects_small_alias(tmp_path):
+    original = b'---\nname: x\na: &a hi\ndescription: *a\n---\nBody\n'
+    directory = skill(tmp_path, original)
+    with pytest.raises(ValueError, match='alias'):
+        write_tag(directory, 'audit', 'add')
+    assert (directory / 'SKILL.md').read_bytes() == original
+    assert not list(directory.glob('.skylls-tags-*'))
+
+
+def test_tag_edit_alias_bomb_is_rejected_quickly(tmp_path):
+    import time
+
+    names = "abcdefghijklmnop"
+    levels = ['a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]']
+    for i in range(1, 9):
+        p, c = names[i - 1], names[i]
+        levels.append(f"{c}: &{c} [" + ",".join([f"*{p}"] * 9) + "]")
+    content = ("---\nname: laughs\n" + "\n".join(levels) + "\ndescription: *i\n---\nbody\n").encode()
+    assert len(content) == 384
+    directory = skill(tmp_path, content)
+    started = time.perf_counter()
+    with pytest.raises(ValueError):
+        write_tag(directory, 'audit', 'add')
+    elapsed = time.perf_counter() - started
+    assert elapsed < 2.0
+    assert (directory / 'SKILL.md').read_bytes() == content
+
+
+def test_tag_edit_still_works_without_aliases_and_keeps_other_keys(tmp_path):
+    original = b'---\nname: x\ndescription: d\ntags: []\ntriggers: [a, b]\nother: {k: v}\n---\nBody\n'
+    directory = skill(tmp_path, original)
+    assert write_tag(directory, 'audit', 'add') == ['audit']
+    text = (directory / 'SKILL.md').read_text(encoding='utf-8')
+    front = text.split('---', 2)[1]
+    parsed = yaml.safe_load(front)
+    assert parsed == {
+        'name': 'x',
+        'description': 'd',
+        'tags': ['audit'],
+        'triggers': ['a', 'b'],
+        'other': {'k': 'v'},
+    }
+    assert write_tag(directory, 'audit', 'remove') == []
+    assert (directory / 'SKILL.md').read_bytes() == original

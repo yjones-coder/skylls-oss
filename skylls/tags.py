@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from skylls import safefs
+from skylls.skill_parser import SkillParseError, _NoAliasSafeLoader
 
 import os
 import re
@@ -37,9 +38,11 @@ def _write_tag(directory: Path, tag: str, action: str) -> list[str]:
     start, end = delimiters[0].end(), delimiters[1].start()
     front = text[start:end]
     try:
-        data = yaml.safe_load(front)
-        node = yaml.compose(front)
-    except yaml.YAMLError as exc:
+        data = yaml.load(front, Loader=_NoAliasSafeLoader)
+        node = yaml.compose(front, Loader=_NoAliasSafeLoader)
+    except SkillParseError:
+        raise
+    except (yaml.YAMLError, MemoryError, RecursionError) as exc:
         raise ValueError("invalid YAML frontmatter") from exc
     if not isinstance(data, dict) or not isinstance(node, yaml.MappingNode):
         raise ValueError("frontmatter must be a mapping")
@@ -71,11 +74,15 @@ def _write_tag(directory: Path, tag: str, action: str) -> list[str]:
         new_front = front + "tags: " + value + newline
     candidate = (text[:start] + new_front + text[end:]).encode("utf-8")
     try:
-        parsed = yaml.safe_load(new_front)
+        parsed = yaml.load(new_front, Loader=_NoAliasSafeLoader)
+    except SkillParseError:
+        raise
     except yaml.YAMLError as exc:
         raise ValueError("new YAML did not parse; original retained") from exc
-    expected = dict(data, tags=tags)
-    if parsed != expected:
+    except (MemoryError, RecursionError) as exc:
+        raise ValueError("invalid YAML frontmatter") from exc
+    expected_keys = set(data) | {"tags"}
+    if not isinstance(parsed, dict) or set(parsed) != expected_keys or parsed.get("tags") != tags:
         raise ValueError("tag edit would change other frontmatter; original retained")
     fd, temporary = tempfile.mkstemp(dir=directory, prefix=".skylls-tags-")
     try:

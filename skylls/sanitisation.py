@@ -161,7 +161,10 @@ class Sanitisation:
         content = safefs.read_text(path)
         if signature(path) != before:
             raise ConflictError('Configuration changed while reading')
-        result = yaml.safe_load(content) if harness == 'hermes' else json.loads(content) if harness == 'claude' else tomllib.loads(content)
+        try:
+            result = yaml.safe_load(content) if harness == 'hermes' else json.loads(content) if harness == 'claude' else tomllib.loads(content)
+        except (RecursionError, MemoryError, OverflowError) as exc:
+            raise ValueError(f'Invalid {harness} configuration') from exc
         if result is None:
             result = {}
         if not isinstance(result, dict):
@@ -207,7 +210,7 @@ class Sanitisation:
                                 else:
                                     cfg[key] = value
                     settings[(str(base), harness)] = cfg
-                except (OSError, ValueError, yaml.YAMLError) as exc:
+                except (OSError, ValueError, yaml.YAMLError, RecursionError, MemoryError, OverflowError) as exc:
                     errors.append(f'{harness} settings could not be checked at {base}: {type(exc).__name__}')
                     cfg = {}
                 paths = [base / f'.{harness}' / 'skills']

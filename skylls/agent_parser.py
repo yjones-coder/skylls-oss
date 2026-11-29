@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -15,11 +16,25 @@ import yaml
 from skylls.logger import get_logger
 
 _log = get_logger("agent_parser")
-_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+_MAX_NAME_LEN = 256
+_MAX_DESCRIPTION_LEN = 4096
+_MAX_LIST_ITEMS = 64
+_MAX_ITEM_LEN = 256
+_MAX_TURNS_LIMIT = 10000
 
 
 class AgentParseError(ValueError):
     """Raised when an agent .md file cannot be parsed or is missing required fields."""
+
+
+class _NoAliasSafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that rejects any alias token."""
+
+    def compose_node(self, parent: Any, index: Any) -> Any:
+        if self.check_event(yaml.AliasEvent):
+            raise AgentParseError("YAML aliases are not allowed in agent frontmatter")
+        return super().compose_node(parent, index)
 
 
 @dataclass(frozen=True)
@@ -53,29 +68,34 @@ def parse_agent(agent_file: Path) -> Agent:
     data = _parse_yaml(frontmatter_str, agent_file)
 
     name = data.get("name")
-    if not name:
+    if not isinstance(name, str) or not (1 <= len(name) <= _MAX_NAME_LEN):
         raise AgentParseError(
-            f"Missing required field 'name' in {agent_file}"
+            f"Field 'name' in {agent_file} must be a non-empty string of at most {_MAX_NAME_LEN} characters"
         )
 
-    description = data.get("description", "")
-    model = data.get("model") or None
-    max_turns_raw = data.get("maxTurns") or data.get("max_turns")
-    max_turns = int(max_turns_raw) if max_turns_raw is not None else None
-
-    tools_raw = data.get("tools", [])
-    if isinstance(tools_raw, str):
-        tools: list[str] = [tools_raw]
-    elif tools_raw:
-        tools = list(tools_raw)
+    description_raw = data.get("description")
+    if description_raw is None:
+        description = ""
+    elif not isinstance(description_raw, str) or len(description_raw) > _MAX_DESCRIPTION_LEN:
+        raise AgentParseError(
+            f"Field 'description' in {agent_file} must be a string of at most {_MAX_DESCRIPTION_LEN} characters"
+        )
     else:
-        tools = []
+        description = description_raw
+
+    model = data.get("model") or None
+    max_turns_raw = data.get("maxTurns")
+    if max_turns_raw is None:
+        max_turns_raw = data.get("max_turns")
+    max_turns = _validate_max_turns(max_turns_raw, agent_file)
+
+    tools = _validate_tools(data.get("tools"), agent_file)
 
     _log.debug("agent parsed", name=name, tools_count=len(tools))
 
     return Agent(
-        name=str(name),
-        description=str(description),
+        name=name,
+        description=description,
         file_path=agent_file,
         model=str(model) if model else None,
         max_turns=max_turns,
@@ -83,6 +103,47 @@ def parse_agent(agent_file: Path) -> Agent:
         content=body,
         ninja_band=True,
     )
+
+
+def _validate_max_turns(raw: Any, path: Path) -> int | None:
+    """Validate optional maxTurns field as an integer in 1.._MAX_TURNS_LIMIT."""
+    if raw is None:
+        return None
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        val = raw
+    elif isinstance(raw, str) and re.fullmatch(r"[0-9]{1,5}", raw.strip()):
+        val = int(raw.strip())
+    else:
+        raise AgentParseError(
+            f"Field 'maxTurns' in {path} must be an integer from 1 to {_MAX_TURNS_LIMIT}"
+        )
+    if not (1 <= val <= _MAX_TURNS_LIMIT):
+        raise AgentParseError(
+            f"Field 'maxTurns' in {path} must be an integer from 1 to {_MAX_TURNS_LIMIT}"
+        )
+    return val
+
+
+def _validate_tools(tools_raw: Any, path: Path) -> list[str]:
+    """Validate optional tools field, normalising a single string to a list."""
+    if tools_raw is None:
+        return []
+    if isinstance(tools_raw, str):
+        if len(tools_raw) > _MAX_ITEM_LEN:
+            raise AgentParseError(
+                f"Field 'tools' in {path} must contain only strings of at most {_MAX_ITEM_LEN} characters"
+            )
+        return [tools_raw]
+    if not isinstance(tools_raw, list) or len(tools_raw) > _MAX_LIST_ITEMS:
+        raise AgentParseError(
+            f"Field 'tools' in {path} must be a string or a list of at most {_MAX_LIST_ITEMS} strings"
+        )
+    for item in tools_raw:
+        if not isinstance(item, str) or len(item) > _MAX_ITEM_LEN:
+            raise AgentParseError(
+                f"Field 'tools' in {path} must contain only strings of at most {_MAX_ITEM_LEN} characters"
+            )
+    return list(tools_raw)
 
 
 def _split_frontmatter(text: str) -> tuple[str, str]:
@@ -102,7 +163,15 @@ def _split_frontmatter(text: str) -> tuple[str, str]:
 def _parse_yaml(frontmatter: str, path: Path) -> dict[str, Any]:
     """Parse YAML string; raise AgentParseError on malformed input."""
     try:
-        result = yaml.load(frontmatter, Loader=_SAFE_LOADER)
+        result = yaml.load(frontmatter, Loader=_NoAliasSafeLoader)
+    except AgentParseError:
+        raise
+    except (ValueError, TypeError, ArithmeticError) as exc:
+        raise AgentParseError(f"Invalid YAML value in {path}: {exc}") from exc
+    except (MemoryError, RecursionError) as exc:
+        raise AgentParseError(
+            f"YAML frontmatter in {path} exceeded memory or recursion limits: {exc}"
+        ) from exc
     except yaml.YAMLError as exc:
         raise AgentParseError(f"Malformed YAML frontmatter in {path}: {exc}") from exc
 

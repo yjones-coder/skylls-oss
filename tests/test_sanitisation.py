@@ -246,3 +246,54 @@ def test_managed_disable_matches_declared_name(audit, monkeypatch):
     assert result['runs'][-1]['clean']
     cfg, _ = audit.config(audit.home, 'grok')
     assert cfg['skills']['disabled'] == ['test'] and source.exists()
+
+
+@pytest.mark.parametrize(
+    'rel_path,content',
+    [
+        ('.claude/settings.json', '[' * 100000),
+        ('.claude/settings.local.json', '[' * 100000),
+        ('.hermes/config.yaml', 'x: ' + '[' * 5000 + ']' * 5000),
+        ('.codex/config.toml', 'x = ' + '{a=' * 3000 + '1' + '}' * 3000),
+        ('.codex/config.toml', 'x = ' + '[' * 3000 + ']' * 3000),
+    ],
+)
+def test_deeply_nested_project_config_does_not_break_scan(tmp_path, monkeypatch, rel_path, content):
+    home = tmp_path / 'home'
+    home.mkdir()
+    project = tmp_path / 'project'
+    project.mkdir()
+    monkeypatch.setattr(stage, 'CACHE_DIR', tmp_path / 'legacy')
+    audit = Sanitisation(
+        tmp_path / 'library',
+        home=home,
+        projects=[str(project)],
+        installed=['claude', 'codex', 'hermes'],
+    )
+    target = project / rel_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content)
+    if rel_path == '.claude/settings.local.json':
+        (project / '.claude/settings.json').write_text('{}')
+    _, errors, _, _ = audit.discover()
+    assert any('settings could not be checked' in err for err in errors)
+    audit.command({'action': 'scan'})
+
+
+def test_nested_but_ordinary_project_config_still_scans(tmp_path, monkeypatch):
+    home = tmp_path / 'home'
+    home.mkdir()
+    project = tmp_path / 'project'
+    project.mkdir()
+    monkeypatch.setattr(stage, 'CACHE_DIR', tmp_path / 'legacy')
+    audit = Sanitisation(
+        tmp_path / 'library',
+        home=home,
+        projects=[str(project)],
+        installed=['claude', 'codex', 'hermes'],
+    )
+    target = project / '.claude/settings.json'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text('{"skills": {"disabled": ["x"]}}')
+    _, errors, _, _ = audit.discover()
+    assert not any('claude settings' in err for err in errors)

@@ -14,11 +14,24 @@ import yaml
 from skylls.logger import get_logger
 
 _log = get_logger("skill_parser")
-_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+_MAX_NAME_LEN = 256
+_MAX_DESCRIPTION_LEN = 4096
+_MAX_LIST_ITEMS = 64
+_MAX_ITEM_LEN = 256
 
 
 class SkillParseError(ValueError):
     """Raised when a SKILL.md cannot be parsed or is missing required fields."""
+
+
+class _NoAliasSafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that rejects any alias token."""
+
+    def compose_node(self, parent: Any, index: Any) -> Any:
+        if self.check_event(yaml.AliasEvent):
+            raise SkillParseError("YAML aliases are not allowed in skill frontmatter")
+        return super().compose_node(parent, index)
 
 
 @dataclass(frozen=True)
@@ -54,14 +67,23 @@ def parse_skill(skill_dir: Path) -> Skill:
     data = _parse_yaml(frontmatter, skill_md)
 
     name = data.get("name")
-    if not name:
+    if not isinstance(name, str) or not (1 <= len(name) <= _MAX_NAME_LEN):
         raise SkillParseError(
-            f"Missing required field 'name' in {skill_md}"
+            f"Field 'name' in {skill_md} must be a non-empty string of at most {_MAX_NAME_LEN} characters"
         )
 
-    description = data.get("description", "")
-    triggers_raw = data.get("triggers", [])
-    triggers: list[str] = list(triggers_raw) if triggers_raw else []
+    description_raw = data.get("description")
+    if description_raw is None:
+        description = ""
+    elif not isinstance(description_raw, str) or len(description_raw) > _MAX_DESCRIPTION_LEN:
+        raise SkillParseError(
+            f"Field 'description' in {skill_md} must be a string of at most {_MAX_DESCRIPTION_LEN} characters"
+        )
+    else:
+        description = description_raw
+
+    triggers = _validate_str_list(data.get("triggers"), "triggers", skill_md)
+    tags = _validate_str_list(data.get("tags"), "tags", skill_md)
 
     # Support both hyphenated key (YAML convention) and underscore
     user_invokable_raw = data.get("user-invokable", data.get("user_invokable", True))
@@ -70,15 +92,30 @@ def parse_skill(skill_dir: Path) -> Skill:
     _log.debug("skill parsed", name=name, user_invokable=user_invokable, triggers_count=len(triggers))
 
     return Skill(
-        name=str(name),
-        description=str(description),
+        name=name,
+        description=description,
         directory=skill_dir,
         triggers=triggers,
         user_invokable=user_invokable,
         content=body,
-        tags=[tag for tag in data.get("tags", []) if isinstance(tag, str)]
-        if isinstance(data.get("tags", []), list) else [],
+        tags=tags,
     )
+
+
+def _validate_str_list(value: Any, field_name: str, path: Path) -> list[str]:
+    """Validate an optional YAML list of short strings."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > _MAX_LIST_ITEMS:
+        raise SkillParseError(
+            f"Field '{field_name}' in {path} must be a list of at most {_MAX_LIST_ITEMS} strings"
+        )
+    for item in value:
+        if not isinstance(item, str) or len(item) > _MAX_ITEM_LEN:
+            raise SkillParseError(
+                f"Field '{field_name}' in {path} must contain only strings of at most {_MAX_ITEM_LEN} characters"
+            )
+    return list(value)
 
 
 def _split_frontmatter(text: str, path: Path) -> tuple[str, str]:
@@ -103,7 +140,15 @@ def _split_frontmatter(text: str, path: Path) -> tuple[str, str]:
 def _parse_yaml(frontmatter: str, path: Path) -> dict[str, Any]:
     """Parse YAML string; raise SkillParseError on malformed input."""
     try:
-        result = yaml.load(frontmatter, Loader=_SAFE_LOADER)
+        result = yaml.load(frontmatter, Loader=_NoAliasSafeLoader)
+    except SkillParseError:
+        raise
+    except (ValueError, TypeError, ArithmeticError) as exc:
+        raise SkillParseError(f"Invalid YAML value in {path}: {exc}") from exc
+    except (MemoryError, RecursionError) as exc:
+        raise SkillParseError(
+            f"YAML frontmatter in {path} exceeded memory or recursion limits: {exc}"
+        ) from exc
     except yaml.YAMLError as exc:
         raise SkillParseError(f"Malformed YAML frontmatter in {path}: {exc}") from exc
 

@@ -3,7 +3,7 @@ from skylls import safefs
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from skylls.skill_parser import SkillParseError, _parse_yaml, _split_frontmatter
+from skylls.skill_parser import _parse_yaml, _split_frontmatter
 
 
 def skill_metadata(directory: Path, content: str | None = None) -> dict:
@@ -21,6 +21,6 @@ def skill_metadata(directory: Path, content: str | None = None) -> dict:
             result["tested_date"] = value.isoformat()
         elif isinstance(value, str):
             result["tested_date"] = value
-    except (OSError, UnicodeError, SkillParseError):
+    except (OSError, UnicodeError, ValueError, TypeError, ArithmeticError, RecursionError, MemoryError):
         pass
     return result

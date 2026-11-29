@@ -137,3 +137,120 @@ def test_parse_agent_ninja_band_true(tmp_path):
     )
     agent = parse_agent(agent_file)
     assert agent.ninja_band is True
+
+
+def test_agent_frontmatter_alias_is_rejected(tmp_path):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(
+        tmp_path, "alias-agent",
+        "name: x\na: &a hi\ndescription: *a",
+    )
+    with pytest.raises(AgentParseError, match="alias"):
+        parse_agent(agent_file)
+
+
+def test_agent_419_byte_alias_bomb_raises_parse_error_quickly(tmp_path):
+    import time
+    from skylls.agent_parser import AgentParseError
+
+    levels = ['a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]']
+    names = "abcdefghij"
+    for i in range(1, 10):
+        p, c = names[i - 1], names[i]
+        levels.append(f"{c}: &{c} [*{p},*{p},*{p},*{p},*{p},*{p},*{p},*{p},*{p}]")
+    frontmatter = "name: laughs\n" + "\n".join(levels) + "\ndescription: *j"
+
+    agent_file = make_agent_file(tmp_path, "laughs", frontmatter, body="body\n")
+    assert agent_file.stat().st_size == 419
+
+    t0 = time.monotonic()
+    with pytest.raises(AgentParseError):
+        parse_agent(agent_file)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 2.0
+
+
+def test_agent_non_string_description_is_rejected(tmp_path):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(
+        tmp_path, "bad-desc",
+        "name: x\ndescription: [a, b]",
+    )
+    with pytest.raises(AgentParseError, match="description"):
+        parse_agent(agent_file)
+
+
+def test_agent_tools_mapping_is_rejected(tmp_path):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(
+        tmp_path, "map-tools",
+        "name: x\ntools:\n  a: 1",
+    )
+    with pytest.raises(AgentParseError, match="tools"):
+        parse_agent(agent_file)
+
+
+def test_agent_max_turns_inf_is_a_parse_error(tmp_path):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(
+        tmp_path, "inf-turns",
+        "name: x\nmaxTurns: .inf",
+    )
+    with pytest.raises(AgentParseError, match="maxTurns"):
+        parse_agent(agent_file)
+
+
+@pytest.mark.parametrize(
+    "frontmatter",
+    [
+        "name: x\nmaxTurns: +.inf",
+        "name: x\nmaxTurns: -.inf",
+        "name: x\nmaxTurns: .nan",
+        "name: x\nmaxTurns: 1.0e400",
+        "name: x\nmaxTurns: 10.0",
+        "name: x\nmaxTurns: 0",
+        "name: x\nmaxTurns: -3",
+        "name: x\nmaxTurns: 10001",
+        "name: x\nmaxTurns: true",
+        "name: x\nmaxTurns: [1]",
+        "name: x\nmaxTurns: {a: 1}",
+        "name: x\nmaxTurns: abc",
+        "name: x\nmax_turns: .inf",
+    ],
+)
+def test_agent_max_turns_rejects_other_bad_values(tmp_path, frontmatter):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(tmp_path, "bad-turns", frontmatter)
+    with pytest.raises(AgentParseError, match="maxTurns"):
+        parse_agent(agent_file)
+
+
+def test_agent_max_turns_accepts_valid_values(tmp_path):
+    for raw, expected in [("10", 10), ('"10"', 10), ("'  7 '", 7), ("10000", 10000)]:
+        agent_file = make_agent_file(
+            tmp_path, f"valid-{expected}",
+            f"name: x\nmaxTurns: {raw}",
+        )
+        assert parse_agent(agent_file).max_turns == expected
+
+    no_key = make_agent_file(tmp_path, "no-turns", "name: x")
+    assert parse_agent(no_key).max_turns is None
+
+    snake_key = make_agent_file(tmp_path, "snake-turns", "name: x\nmax_turns: 5")
+    assert parse_agent(snake_key).max_turns == 5
+
+
+def test_agent_impossible_date_is_a_parse_error(tmp_path):
+    from skylls.agent_parser import AgentParseError
+
+    agent_file = make_agent_file(
+        tmp_path, "bad-date",
+        "name: x\nwhen: 2001-13-45",
+    )
+    with pytest.raises(AgentParseError, match="Invalid YAML value"):
+        parse_agent(agent_file)

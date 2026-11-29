@@ -82,3 +82,23 @@ def test_merge_undo_restores_all_files_in_one_transaction(tmp_path):
     store.restore_transaction(txn)
     assert surviving.read_text() == "keep original"
     assert absorbed.read_text() == "old original"  # deleted file brought back
+
+
+def test_merge_impact_skips_skill_with_bad_yaml_date(tmp_path):
+    orch = _skill(tmp_path, "orch", 'dispatch subagent_type: "old" now')
+    old = _skill(tmp_path, "old", "body", ["alpha"])
+    dated_dir = tmp_path / "dated"
+    dated_dir.mkdir(parents=True, exist_ok=True)
+    (dated_dir / "SKILL.md").write_text("---\nname: dated\nwhen: 2001-13-45\n---\nbody\n")
+    dated_row = {
+        "id": "claude:global:skill:dated",
+        "kind": "skill",
+        "name": "dated",
+        "source": "claude",
+        "scope": "global",
+        "path": str(dated_dir),
+        "triggers": [],
+        "description": "",
+    }
+    imp = merge.merge_impact("old", [orch, old, dated_row])
+    assert imp["orchestrators"] == ["claude:global:skill:orch"]
